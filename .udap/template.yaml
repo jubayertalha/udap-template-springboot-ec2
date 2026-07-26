@@ -1,0 +1,89 @@
+schema_version: 1
+slug: springboot-ec2
+kind: template
+version: 1.0.0
+name: Java Spring Boot API on AWS EC2
+summary: Production-ready JVM API platform on a managed virtual machine.
+description_path: .udap/docs/README.md
+facets:
+  clouds:
+  - aws
+  targets:
+  - ec2
+  runtime: java
+  framework: spring-boot
+  database:
+  - none
+tags:
+- api
+- java
+- spring-boot
+- maven
+collections:
+- apis-microservices
+tier: 1
+presentation:
+  headline: Production-ready Spring Boot platform on AWS EC2
+  problem_solved: Run a JVM service in production without assembling the server, build tooling, pipeline
+    and proxy yourself.
+  best_for:
+  - Enterprise APIs
+  - JVM teams
+  - Internal services
+  includes:
+  - label: Automated CI/CD pipeline
+    tech: GitHub Actions
+    category: delivery
+  - label: Infrastructure as code included
+    tech: Terraform
+    category: infrastructure
+  - label: On-box reproducible builds
+    tech: Maven package on deploy
+    category: delivery
+  - label: Boot-safe process management
+    tech: systemd
+    category: operations
+  - label: Hardened web entrypoint
+    tech: nginx reverse proxy
+    category: security
+  - label: Health-checked deploys
+    tech: verify stage /health
+    category: delivery
+  estimated_monthly_cost:
+    currency: USD
+    min: 20
+    max: 32
+    assumptions: 1× t3.small + EIP (JVM headroom), low traffic; excludes data transfer
+  deploy_story: 'Provisions an Ubuntu 22.04 EC2 instance with an Elastic IP, installs OpenJDK 17 and Maven,
+    builds your jar on the box, runs it under systemd behind nginx, and verifies /health before the run
+    goes green. Typical first deploy: 8-12 minutes (Maven downloads dominate the first run).'
+  screenshot_url: https://cdn.jsdelivr.net/gh/jubayertalha/udap-template-springboot-ec2@main/.udap/docs/screenshot.svg
+resources:
+- EC2 instance ({instance_type}) + Elastic IP
+- Security group (22/80/443)
+- OpenJDK 17 + Maven build
+- nginx + systemd service
+parameters:
+- name: project_name
+  type: string
+  required: true
+  maps_from: meta.project_name
+  maps_to:
+    kind: token
+    token: __UDAP_PROJECT__
+    paths:
+    - README.md
+- name: region
+  type: string
+  default: eu-west-1
+  maps_to:
+    kind: pipeline_env
+    env: AWS_REGION
+- name: instance_type
+  type: string
+  default: t3.small
+  maps_to:
+    kind: tf_var
+    var: instance_type
+generated_by_agent:
+- Your controllers and services under src/main/java (the scaffold ships /health and a landing page)

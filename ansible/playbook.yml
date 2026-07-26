@@ -1,0 +1,73 @@
+---
+- name: Configure Spring Boot application server
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Install runtime packages
+      ansible.builtin.apt:
+        name: [openjdk-17-jdk-headless, maven, nginx]
+        state: present
+        update_cache: true
+
+    - name: Create application directory
+      ansible.builtin.file:
+        path: /opt/app
+        state: directory
+        mode: "0755"
+
+    - name: Copy project sources
+      ansible.builtin.copy:
+        src: "../{{ item }}"
+        dest: /opt/app/
+        mode: "0644"
+      loop: [pom.xml, src]
+
+    - name: Build the application jar
+      ansible.builtin.command:
+        cmd: mvn --quiet -DskipTests package
+        chdir: /opt/app
+
+    - name: Install systemd unit
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/app.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Spring Boot application
+          After=network.target
+
+          [Service]
+          WorkingDirectory=/opt/app
+          ExecStart=/usr/bin/java -jar /opt/app/target/app.jar --server.port=8080 --server.address=127.0.0.1
+          Restart=always
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Install nginx site
+      ansible.builtin.copy:
+        dest: /etc/nginx/sites-available/default
+        mode: "0644"
+        content: |
+          server {
+            listen 80 default_server;
+            location / {
+              proxy_pass http://127.0.0.1:8080;
+              proxy_set_header Host $host;
+              proxy_set_header X-Real-IP $remote_addr;
+            }
+          }
+
+    - name: Start application
+      ansible.builtin.systemd:
+        name: app
+        state: restarted
+        enabled: true
+        daemon_reload: true
+
+    - name: Restart nginx
+      ansible.builtin.systemd:
+        name: nginx
+        state: restarted
+        enabled: true

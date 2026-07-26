@@ -1,0 +1,6 @@
+# udap:meta cloud=aws region=eu-west-1 target=ec2
+user: User { udap-type: generic.user }
+vpc: VPC {
+  web: Spring Boot Server { udap-type: aws.ec2 }
+}
+user -> vpc.web: HTTPS
